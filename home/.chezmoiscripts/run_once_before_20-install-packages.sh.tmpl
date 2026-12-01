@@ -57,6 +57,8 @@ set -eufo pipefail
   "llvm"
   "hashicorp/tap/vault"
   "mise"
+  "openssl@3"
+  "pkgconf"
 -}}
 
 {{- $rustPkgs := list
@@ -121,6 +123,18 @@ brew install {{ . }}
 {{- end }}
 
 {{- if $pkg.rust_pkgs }}
+if [ -x /home/linuxbrew/.linuxbrew/bin/brew ]; then
+  eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+  OPENSSL_PREFIX="$(brew --prefix openssl@3 2>/dev/null || true)"
+  if [ -n "$OPENSSL_PREFIX" ] && [ -d "$OPENSSL_PREFIX" ]; then
+    export OPENSSL_DIR="$OPENSSL_PREFIX"
+    export OPENSSL_LIB_DIR="$OPENSSL_PREFIX/lib"
+    export OPENSSL_INCLUDE_DIR="$OPENSSL_PREFIX/include"
+    export OPENSSL_NO_VENDOR=1
+    export PKG_CONFIG_PATH="$OPENSSL_PREFIX/lib/pkgconfig${PKG_CONFIG_PATH:+:$PKG_CONFIG_PATH}"
+  fi
+fi
+
 echo "Installing Rust tooling..."
 {{- range $rustPkgs }}
 cargo install {{ . }} --locked

@@ -50,8 +50,3 @@
     animation-iteration-count: infinite;
     animation-direction: alternate;
 }
-
-/* Laptop Hardware Broken Screen Compensation Gap */
-#custom-space {
-    padding-right: 200px;
-}

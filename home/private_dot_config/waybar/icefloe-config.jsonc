@@ -1,0 +1,15 @@
+// ~/.config/waybar/icefloe-config.jsonc
+{
+    "include": ["config.jsonc"],
+    "modules-right": [
+        "pulseaudio",
+        "network",
+        "cpu",
+        "custom/cpu-temp",
+        "custom/gpu-temp",
+        "memory",
+        "sway/language",
+        "clock",
+        "tray"
+    ]
+}
