@@ -56,22 +56,22 @@ get_active_firefox_dirs() {
 }
 
 assert_firefox_closed() {
-  if pgrep -x "firefox" >/dev/null || pgrep -x "firefox-bin" >/dev/null; then
+  if pgrep -x "firefox" >/dev/null || pgrep -x "firefox-bin" >/dev/null || flatpak ps 2>/dev/null | grep -q "org.mozilla.firefox"; then
     echo -e "${RED}Error: Firefox process detected active on the system!${NC}"
-    echo -e "${RED}Please exit Firefox completely before continuing.${NC}"
+    echo -e "${RED}Please exit Firefox completely (Ctrl+Q) before continuing.${NC}"
     exit 1
   fi
 
   local active_dirs
   active_dirs=$(get_active_firefox_dirs)
 
+  # Since zero Firefox processes are running, any remaining lock files are stale
   for base_dir in $active_dirs; do
     for profile in "${PROFILES[@]}"; do
       local target_path="$base_dir/$profile"
-      if [ -e "$target_path/lock" ] || [ -e "$target_path/.parentlock" ]; then
-        echo -e "${RED}Error: Profile '$profile' inside $base_dir reports an active lock.${NC}"
-        echo -e "${RED}Ensure Firefox has finished flushing metadata to disk before running this tool.${NC}"
-        exit 1
+      if [ -e "$target_path/lock" ] || [ -L "$target_path/lock" ] || [ -e "$target_path/.parentlock" ]; then
+        echo -e "${BLUE}Removing stale lock file in profile '$profile'...${NC}"
+        rm -f "$target_path/lock" "$target_path/.parentlock"
       fi
     done
   done
@@ -93,8 +93,8 @@ run_update() {
   # Executes updater.sh exactly once natively inside the workspace folder
   # -d: Do not self-update updater.sh
   # -s: Silent run
-  # -o: Suppress override lookups
-  bash "$UPDATER_BIN" -d -s -o -p "$tmp_workspace"
+  # -e: Skip override lookups (handled below)
+  bash "$UPDATER_BIN" -d -s -e -p "$tmp_workspace"
 
   if [ ! -f "$tmp_workspace/user.js" ]; then
     echo -e "${RED}Error: Arkenfox failed to generate the core user.js inside sandbox.${NC}"
@@ -142,10 +142,13 @@ run_cleaner_internal() {
       fi
 
       echo -e "  Cleaning: ${GREEN}$profile${NC}"
+      # prefsCleaner.sh resolves its own script directory, so run a temporary copy inside target_path
+      cp "$CLEANER_BIN" "$target_path/prefsCleaner.sh"
       (
         cd "$target_path"
-        bash "$CLEANER_BIN" -s -d
+        bash "./prefsCleaner.sh" -s -d
       )
+      rm -f "$target_path/prefsCleaner.sh"
     done
   done
 }
@@ -162,7 +165,7 @@ case "$1" in
   run_update
   ;;
 --clean)
-  # Fetch directories manually only if triggered independently
+  assert_firefox_closed
   active_runtime_dirs=$(get_active_firefox_dirs)
   run_cleaner_internal "$active_runtime_dirs"
   ;;
@@ -172,8 +175,6 @@ case "$1" in
 
   for base_dir in $active_runtime_dirs; do
     echo -e "\n${BLUE}Target Environment: $base_dir${NC}"
-
-    # Added -s flag to prevent interactive user prompts from locking the execution path
     bash "$UPDATER_BIN" -u -s -p "$base_dir/default" 2>&1 | grep -E "Available online|Currently using|Error" || true
   done
   echo ""

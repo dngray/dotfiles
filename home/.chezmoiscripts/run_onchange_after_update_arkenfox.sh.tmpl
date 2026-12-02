@@ -1,0 +1,22 @@
+{{ if not .state.headless -}}
+#!/usr/bin/env bash
+
+# Exit immediately if a pipeline fails
+set -euo pipefail
+
+# Trigger re-run automatically whenever user-overrides.js changes:
+# overrides hash: {{ include ".chezmoitemplates/firefox/firefox_overrides.js" | sha256sum }}
+
+MANAGER_BIN="$HOME/.local/bin/arkenfox_manager"
+
+echo "========================================="
+echo "Chezmoi Apply Complete: Syncing Arkenfox"
+echo "========================================="
+
+if [ -f "$MANAGER_BIN" ]; then
+    # Update/compile user.js profile structures (already runs prefsCleaner at the end)
+    "$MANAGER_BIN" --update
+else
+    echo "Warning: arkenfox_manager orchestration utility not found inside ~/.local/bin/"
+fi
+{{- end }}
