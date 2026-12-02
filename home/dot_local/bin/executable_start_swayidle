@@ -1,0 +1,21 @@
+#!/bin/sh
+
+if [ "$(uname -n)" = "iceberg" ]; then
+  LOCK=180
+  SCREEN=15
+else
+  LOCK=300
+  SCREEN=60
+fi
+
+pkill -xu "$USER" swayidle
+
+exec swayidle -w \
+  timeout "$LOCK" 'swaylock -f -c 000000' \
+  timeout "$((LOCK + SCREEN))" 'swaymsg "output * power off"' \
+  resume 'swaymsg "output * power on"' \
+  timeout "$SCREEN" 'pgrep -xu "$USER" swaylock >/dev/null && swaymsg "output * power off"' \
+  resume 'pgrep -xu "$USER" swaylock >/dev/null && swaymsg "output * power on"' \
+  before-sleep 'swaylock -f -c 000000' \
+  lock 'swaylock -f -c 000000' \
+  unlock 'pkill -xu "$USER" -SIGUSR1 swaylock'
