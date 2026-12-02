@@ -4,7 +4,7 @@
 set -euo pipefail
 
 # Define the 4 profiles we manage
-PROFILES=("default" "default-no-rfp" "direct" "direct-no-rfp")
+PROFILES=("default" "direct")
 
 # Define all 3 potential platform locations
 POTENTIAL_FIREFOX_DIRS=(

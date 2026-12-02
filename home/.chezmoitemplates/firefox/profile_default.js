@@ -1,1 +1,1 @@
-{{- template "firefox/firefox_overrides.js" (dict "rfp" true "is_direct" false) -}}
+{{- template "firefox/firefox_overrides.js" (dict "is_direct" false) -}}

@@ -39,8 +39,8 @@ user_pref("network.proxy.socks_remote_dns", true);
 {{ end -}}
 
 
-/* --- HISTORY RETENTION (RFP ACTIVE OR DEFAULT PROFILE ONLY) --- */
-{{ if or .rfp (not .is_direct) -}}
+/* --- HISTORY RETENTION --- */
+{{ if not .is_direct -}}
 /* Keep tabs and history between reboots */
 user_pref("browser.startup.page", 3); // 0102
 user_pref("privacy.clearHistory.browsingHistoryAndDownloads", false);
