@@ -10,9 +10,20 @@ exec "nm-applet --indicator"
 include /usr/share/sway/config.d/95-autostart-policykit-agent.conf
 
 # Desktop Utilities
-exec wlsunset -l {{ (vault "kv/shared/location").data.data.latitude }} -L {{ (vault "kv/shared/location").data.data.longitude }}
 exec inactive-windows-transparency.py -o 0.8
 exec dunst
+
+{{ $loc := (vault "kv/shared/location").data.data }}
+exec_always sh -c 'killall -q wlsunset; sleep 0.1; \
+  OLED_OUT=""; \
+  if command -v jq >/dev/null 2>&1; then \
+    OLED_OUT=$(swaymsg -t get_outputs -r | jq -r ".[] | select((.model // \"\") | startswith(\"ATNA60KA02-0\")) | .name"); \
+  fi; \
+  if [ -n "$OLED_OUT" ]; then \
+    wlsunset -l {{ $loc.latitude }} -L {{ $loc.longitude }} -t 3500 -g 0.80 -o "$OLED_OUT" & \
+  else \
+    wlsunset -l {{ $loc.latitude }} -L {{ $loc.longitude }} -t 4000 & \
+  fi'
 
 # exec alacritty --daemon
 exec foot --server
