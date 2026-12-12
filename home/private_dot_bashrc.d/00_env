@@ -14,6 +14,7 @@ export XDG_STATE_HOME="$HOME/.local/state"
 # ==============================================================================
 export EDITOR='nvim'
 export VAULT_ADDR="https://vault.den.internal"
+export BAO_ADDR="https://vault.den.internal"
 export TERM="xterm-256color"
 export TERMINAL="alacritty-msg"
 export FZF_DEFAULT_COMMAND='rg --files --no-ignore-vcs --hidden'

@@ -47,15 +47,12 @@ set -eufo pipefail
   "im.riot.Riot"
 -}}
 
-{{- $brewTaps := list
-  "hashicorp/tap"
--}}
 
 {{- $brewPkgs := list
   "fish"
   "neovim"
   "llvm"
-  "hashicorp/tap/vault"
+  "openbao"
   "mise"
   "openssl@3"
   "pkgconf"
@@ -109,11 +106,6 @@ flatpak --user install --noninteractive flathub {{ . }}
 {{- if $pkg.homebrew }}
 echo "Detected secureblue. Syncing Homebrew environment..."
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
-
-echo "Tapping Homebrew repositories..."
-{{- range $brewTaps }}
-brew tap {{ . }}
-{{- end }}
 
 echo "Installing Homebrew packages..."
 {{- range $brewPkgs }}

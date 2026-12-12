@@ -60,7 +60,7 @@ end
 function GetPass(account, profile)
 	local raw_pass, status, raw_pass
 
-	vault_ret = "vault kv get -format=json kv/users/"
+	vault_ret = "bao kv get -format=json kv/users/"
 		.. profile
 		.. "/mail | jq -r --arg queryname "
 		.. account
