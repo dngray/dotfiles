@@ -7,7 +7,7 @@ if [ "$#" -lt 1 ]; then
 fi
 
 # Copy the original policy.json to the correct location
-cp /usr/etc/containers/policy.json "$HOME"/.config/containers/policy.json
+cp /usr/share/containers/policy.json "$HOME"/.config/containers/policy.json
 
 # Initialize the jq filter
 jq_filter=".transports[\"containers-storage\"][\"\"] = [{\"type\": \"insecureAcceptAnything\"}]"
