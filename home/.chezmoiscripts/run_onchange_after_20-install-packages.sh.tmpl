@@ -1,0 +1,122 @@
+#!/bin/bash
+set -eufo pipefail
+
+# Ensure user-installed toolchains and shims are available in non-interactive shells
+export PATH="$HOME/.local/share/mise/shims:$HOME/.cargo/bin:$HOME/go/bin:$HOME/.local/bin:$PATH"
+
+{{/* =============================================================================
+1. GLOBAL PACKAGE TOGGLES & OS DETECTION
+============================================================================= */}}
+{{- $pkg := (vault (printf "kv/users/%s/packages" .profiles.a)).data.data }}
+
+{{- $enableFlatpak   := and (hasKey $pkg "flatpak") $pkg.flatpak }}
+{{- $enableHomebrew  := and (hasKey $pkg "homebrew") $pkg.homebrew }}
+{{- $enableRpmOstree := and (hasKey $pkg "rpmostree") $pkg.rpmostree }}
+
+{{- $isSecureblue := (eq .chezmoi.osRelease.id "secureblue") }}
+
+{{/* =============================================================================
+2. SYSTEM PACKAGE DEFINITIONS
+============================================================================= */}}
+{{- $fedoraAtomic := list
+  "fish"
+  "fzf"
+  "gstreamer1-plugin-openh264"
+  "gvfs-smb"
+  "mozilla-openh264"
+  "neovim"
+  "qemu"
+  "swtpm"
+  "virt-install"
+  "virt-manager"
+  "wl-clipboard"
+-}}
+
+{{- $silverblue := list
+  "dunst"
+  "network-manager-applet"
+  "python-i3ipc"
+  "sway"
+  "waybar"
+-}}
+
+{{- $flatpaks := list
+  "com.bitwarden.desktop"
+  "im.riot.Riot"
+  "io.gitlab.news_flash.NewsFlash"
+  "io.mpv.Mpv"
+  "org.gimp.GIMP"
+  "org.gnome.Loupe"
+  "org.gnome.Papers"
+  "org.inkscape.Inkscape"
+  "org.libreoffice.LibreOffice"
+  "org.torproject.torbrowser-launcher"
+-}}
+
+{{- $brewPkgs := list
+  "bottom"
+  "chezmoi"
+  "fd"
+  "fish"
+  "gopass"
+  "llvm"
+  "mise"
+  "neovim"
+  "openbao"
+  "perl"
+  "ripgrep"
+  "rumdl"
+  "starship"
+  "tree-sitter-cli"
+  "typos-cli"
+  "yazi"
+  "zellij"
+-}}
+
+{{- $ostree := list }}
+{{- if and (hasKey .chezmoi.osRelease "variant") (eq .chezmoi.osRelease.variant "Sway Atomic") (not $isSecureblue) }}
+  {{- $ostree = concat $ostree $fedoraAtomic }}
+{{- else if and (eq .chezmoi.osRelease.id "fedora") (hasKey .chezmoi.osRelease "variant") (eq .chezmoi.osRelease.variant "Silverblue") }}
+  {{- $ostree = concat $ostree $silverblue }}
+{{- end }}
+{{- $ostree = uniq $ostree }}
+
+{{/* =============================================================================
+3. INSTALLATION PHASES
+============================================================================= */}}
+{{- if $enableFlatpak }}
+echo "Installing flatpaks..."
+flatpak --user install --noninteractive flathub {{ join " " $flatpaks }}
+{{- end }}
+
+{{- if and $isSecureblue $enableHomebrew (gt (len $brewPkgs) 0) }}
+echo "Detected secureblue. Installing Homebrew packages..."
+if ! command -v brew >/dev/null 2>&1; then
+  eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+fi
+
+brew bundle --no-upgrade --file=- <<'EOF'
+{{-   range $brewPkgs }}
+brew "{{ . }}"
+{{-   end }}
+EOF
+{{- end }}
+
+# Re-run whenever rendered mise config changes:
+# {{ includeTemplate "private_dot_config/mise/config.toml.tmpl" . | sha256sum }}
+if command -v mise >/dev/null 2>&1; then
+  echo "Installing mise tools..."
+  mise install --yes
+fi
+
+# Re-run whenever Yazi package.toml changes:
+# {{ include "private_dot_config/yazi/package.toml" | sha256sum }}
+if command -v ya >/dev/null 2>&1; then
+  echo "Installing Yazi packages..."
+  ya pkg install
+fi
+
+{{- if and (or (eq .chezmoi.osRelease.id "fedora") $isSecureblue) $enableRpmOstree (gt (len $ostree) 0) }}
+echo "Installing rpm-ostree packages..."
+rpm-ostree install --idempotent {{ join " " $ostree }}
+{{- end }}

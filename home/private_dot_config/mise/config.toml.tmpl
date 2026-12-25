@@ -1,0 +1,43 @@
+# ~/.config/mise/config.toml
+{{- $isSecureblue := (eq .chezmoi.osRelease.id "secureblue") }}
+{{- $pkg := (vault (printf "kv/users/%s/packages" .profiles.a)).data.data }}
+{{- $enableRust := and (hasKey $pkg "rust_pkgs") $pkg.rust_pkgs }}
+{{- $enableGo   := and (hasKey $pkg "golang_pkgs") $pkg.golang_pkgs }}
+{{- $enableUv   := and (hasKey $pkg "uv") $pkg.uv }}
+
+[tools]
+{{- if not $isSecureblue }}
+chezmoi = "latest"
+golang = "latest"
+rust = "latest"
+uv = "latest"
+
+{{- if $enableRust }}
+"cargo-binstall" = "latest"
+"cargo:bottom" = "latest"
+"cargo:fd-find" = "latest"
+"cargo:ripgrep" = "latest"
+"cargo:rumdl" = "latest"
+"cargo:starship" = "latest"
+"cargo:tree-sitter-cli" = "latest"
+"cargo:typos-cli" = "latest"
+"cargo:zellij" = "latest"
+"github:sxyazi/yazi" = "latest"
+{{- end }}
+
+{{- if $enableUv }}
+"pipx:gitup" = "latest"
+"pipx:yt-dlp" = "latest"
+{{- end }}
+{{- end }}
+
+{{- if $enableGo }}
+# Available on both Debian and secureblue (via Homebrew-installed mise)
+{{- if $isSecureblue }}
+golang = "latest"
+"go:github.com/gopasspw/git-credential-gopass" = "latest"
+{{- else }}
+"go:github.com/gopasspw/git-credential-gopass" = "latest"
+"go:github.com/gopasspw/gopass" = "latest"
+{{- end }}
+{{- end }}
