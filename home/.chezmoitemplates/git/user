@@ -26,7 +26,7 @@
 {{- end }}
 
 [core]
-	sshCommand = "ssh {{ range $gitUser.forges }}-i $HOME/.ssh/id_ed25519_{{ .domain }}_{{ .username }} {{ end }}-o IdentitiesOnly=yes"
+	sshCommand = "ssh {{ range $gitUser.forges }}-i $HOME/.ssh/id_{{ .keyType }}_{{ .domain }}_{{ .username }} {{ end }}-o IdentitiesOnly=yes"
 {{- end }}
 
 # vim: set filetype=gitconfig:
