@@ -3,7 +3,9 @@
 {{- range $ssh_hosts := (vault (printf "kv/users/%s/resources" .profiles.main)).data.data.ssh }}
 {{- $host := index ($ssh_hosts) }}
 Host {{ .Host }}
+{{- if (hasKey $host "Hostname") }}
   Hostname {{ .Hostname }}
+{{- end }}
 {{- if (hasKey $host "Port") }}
   Port {{ $host.Port }}
 {{- end }}
@@ -45,50 +47,10 @@ Host {{ .Host }}
 {{- end }}
 {{- end }}
 
-{{- range $ssh_hosts := (vault (printf "kv/shared/resources")).data.data.ssh }}
-{{- $host := index ($ssh_hosts) }}
-Host {{ .Host }}
-  Hostname {{ .Hostname }}
-{{- if (hasKey $host "Port") }}
-  Port {{ $host.Port }}
-{{- end }}
-{{- if (hasKey $host "User") }}
-  User {{ $host.User }}
-{{- end }}
-{{- if (hasKey $host "IdentityFile") }}
-  IdentityFile {{ $host.IdentityFile }}
-{{- end }}
-{{- if (hasKey $host "IdentityAgent") }}
-  IdentityAgent {{ $host.IdentityAgent }}
-{{- end }}
-{{- if (hasKey $host "IdentitiesOnly") }}
-  IdentitiesOnly {{ $host.IdentitiesOnly }}
-{{- end }}
-{{- if (hasKey $host "PasswordAuthentication") }}
-  PasswordAuthentication {{ $host.PasswordAuthentication }}
-{{- end }}
-{{- if (hasKey $host "PubkeyAuthentication") }}
-  PubkeyAuthentication {{ $host.PubkeyAuthentication }}
-{{- end }}
-{{- if (hasKey $host "KexAlgorithms") }}
-  KexAlgorithms {{ $host.KexAlgorithms }}
-{{- end }}
-{{- if (hasKey $host "Ciphers") }}
-  Ciphers {{ $host.Ciphers }}
-{{- end }}
-{{- if (hasKey $host "MACs") }}
-  MACs {{ $host.MACs }}
-{{- end }}
-{{- if (hasKey $host "HostkeyAlgorithms") }}
-  HostkeyAlgorithms {{ $host.HostkeyAlgorithms }}
-{{- end }}
-{{- if (hasKey $host "PubkeyAcceptedAlgorithms") }}
-  PubkeyAcceptedAlgorithms {{ $host.PubkeyAcceptedAlgorithms }}
-{{- end }}
-{{- if (hasKey $host "PubkeyAcceptedKeyTypes") }}
-  PubkeyAcceptedKeyTypes {{ $host.PubkeyAcceptedKeyTypes }}
-{{- end }}
-{{- end }}
+Host github.com git.sr.ht gitlab.alpinelinux.org
+  HostKeyAlgorithms ssh-ed25519
+  PubkeyAcceptedAlgorithms +ssh-ed25519
+  IdentitiesOnly yes
 
 # Modern, Hardened Global Defaults
 Host *
@@ -100,22 +62,26 @@ Host *
   KbdInteractiveAuthentication no
   HostbasedAuthentication no
   PubkeyAuthentication yes
-  GSSAPIAuthentication no
-  GSSAPIDelegateCredentials no
   BatchMode no
-  CheckHostIP yes
   AddressFamily any
   ConnectTimeout 0
   StrictHostKeyChecking ask
   UpdateHostKeys ask
   IdentitiesOnly yes
- 
-  # Cryptographic Hardening (Modern Elliptic Curves & Post-Quantum KEX)
-  Ciphers chacha20-poly1305@openssh.com,aes256-gcm@openssh.com
-  MACs hmac-sha2-512-etm@openssh.com,hmac-sha2-256-etm@openssh.com
-  KexAlgorithms mlkem768x25519-sha256,sntrup761x25519-sha512,sntrup761x25519-sha512@openssh.com,curve25519-sha256,curve25519-sha256@libssh.org
-  HostKeyAlgorithms ssh-mldsa44-ed25519,ssh-ed25519-cert-v01@openssh.com,ssh-ed25519,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-256
-  PubkeyAcceptedAlgorithms ssh-mldsa44-ed25519,sk-ssh-ed25519-cert-v01@openssh.com,sk-ssh-ed25519@openssh.com,ssh-ed25519-cert-v01@openssh.com,ssh-ed25519,rsa-sha2-512-cert-v01@openssh.com,rsa-sha2-512,rsa-sha2-256-cert-v01@openssh.com,rsa-sha2-256
+
+  # Cryptographic Hardening (Pure Post-Quantum KEX & Modern AEAD)
+  Ciphers aes256-gcm@openssh.com,chacha20-poly1305@openssh.com
+  MACs hmac-sha2-512-etm@openssh.com
+
+  # --- OpenSSH 10.7+ (Uncomment these and comment out the 10.6 lines below after upgrading) ---
+  #KexAlgorithms mlkem1024nistp384-sha384,mlkem768x25519-sha256
+  #HostKeyAlgorithms ssh-mldsa87-p384,ssh-mldsa44-ed25519,ecdsa-sha2-nistp521
+  #PubkeyAcceptedAlgorithms ssh-mldsa87-p384,ssh-mldsa44-ed25519,ecdsa-sha2-nistp521
+
+  # --- Current: OpenSSH 10.6 ---
+  KexAlgorithms mlkem768x25519-sha256
+  HostKeyAlgorithms ssh-mldsa44-ed25519,ecdsa-sha2-nistp521
+  PubkeyAcceptedAlgorithms ssh-mldsa44-ed25519,ecdsa-sha2-nistp521
 
   # Session Handling & Environment Isolation
   EscapeChar ~
