@@ -5,6 +5,7 @@ Description=Shared Network and Storage Pod for Aerc Ecosystem
 [Pod]
 PodName=aerc-mail
 UserNS=keep-id
+Network=host
 
 [Install]
 WantedBy=default.target
